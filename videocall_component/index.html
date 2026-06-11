@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:transparent;font-family:'Inter',sans-serif;color:#e0e0f0;overflow:hidden}
+
+/* ══════════════════════════════════════════
+   Layout
+   ══════════════════════════════════════════ */
+.call-container{position:relative;padding:6px}
+.call-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:440px}
+
+/* ══════════════════════════════════════════
+   Glass Panel Base
+   ══════════════════════════════════════════ */
+.panel{
+  position:relative;border-radius:20px;overflow:hidden;
+  background:linear-gradient(145deg,rgba(13,13,35,.95),rgba(20,10,40,.9));
+  border:1.5px solid rgba(124,58,237,.2);
+  box-shadow:0 12px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04);
+  transition:border-color .5s ease,box-shadow .5s ease;
+}
+.panel::before{
+  content:'';position:absolute;inset:0;border-radius:20px;
+  background:radial-gradient(ellipse at 30% 20%,rgba(124,58,237,.06),transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ══════════════════════════════════════════
+   AI Panel — Premium Look
+   ══════════════════════════════════════════ */
+.ai-panel{display:flex;flex-direction:column}
+.ai-content{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem 1.5rem 1.2rem;position:relative;z-index:1;
+  background:radial-gradient(circle at 50% 35%,rgba(124,58,237,.08),transparent 65%);
+}
+
+/* Animated ring */
+.ai-ring-outer{
+  position:relative;width:110px;height:110px;margin-bottom:16px;
+}
+.ai-ring-bg{
+  position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent,rgba(124,58,237,.15),transparent);
+  filter:blur(12px);opacity:0;transition:opacity .5s;
+}
+.ai-ring-bg.active{opacity:1;animation:ring-glow 3s ease-in-out infinite}
+@keyframes ring-glow{0%,100%{filter:blur(12px);opacity:.6}50%{filter:blur(18px);opacity:1}}
+
+.ai-ring{
+  position:relative;width:110px;height:110px;border-radius:50%;
+  padding:3px;transition:all .4s ease;
+}
+.ai-ring.speaking{
+  background:conic-gradient(from 0deg,#7c3aed,#00d4ff,#10b981,#f59e0b,#7c3aed);
+  animation:ring-spin 2.5s linear infinite;
+}
+.ai-ring.listening{
+  background:conic-gradient(from 0deg,#10b981,#00d4ff,#10b981);
+  animation:ring-spin 4s linear infinite;
+}
+.ai-ring.thinking{
+  background:conic-gradient(from 0deg,#f59e0b,#ef4444,#f59e0b);
+  animation:ring-spin 1s linear infinite;
+}
+.ai-ring.idle{background:rgba(255,255,255,.08)}
+@keyframes ring-spin{to{transform:rotate(360deg)}}
+
+.ai-face{
+  width:100%;height:100%;border-radius:50%;
+  background:linear-gradient(135deg,#1a1a3e,#0d0d2b);
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.8rem;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.4);
+}
+
+.ai-label{text-align:center;margin-bottom:2px}
+.ai-name{
+  font-weight:800;font-size:.95rem;color:#f0f0ff;
+  letter-spacing:-.02em;
+}
+.ai-status{
+  font-size:.72rem;font-weight:700;letter-spacing:.06em;
+  text-transform:uppercase;margin-top:3px;
+  display:inline-flex;align-items:center;gap:5px;
+  transition:color .4s;
+}
+.ai-status .pulse{
+  width:6px;height:6px;border-radius:50%;
+  animation:pulse-dot 1.5s ease-in-out infinite;
+}
+@keyframes pulse-dot{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+
+.ai-status.speaking{color:#00d4ff}
+.ai-status.speaking .pulse{background:#00d4ff}
+.ai-status.listening{color:#10b981}
+.ai-status.listening .pulse{background:#10b981}
+.ai-status.thinking{color:#f59e0b}
+.ai-status.thinking .pulse{background:#f59e0b}
+.ai-status.idle{color:rgba(224,224,240,.3)}
+.ai-status.idle .pulse{background:rgba(224,224,240,.3);animation:none}
+
+/* Speech bubble */
+.ai-speech{
+  padding:1rem 1.4rem;position:relative;z-index:1;
+  border-top:1px solid rgba(124,58,237,.1);
+  background:linear-gradient(180deg,rgba(124,58,237,.04),rgba(124,58,237,.01));
+  min-height:68px;display:flex;align-items:center;
+  transition:all .4s ease;
+}
+.ai-speech.fb{
+  border-top-color:rgba(16,185,129,.15);
+  background:linear-gradient(180deg,rgba(16,185,129,.06),rgba(16,185,129,.01));
+}
+.speech-label{
+  font-size:.6rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:6px;
+  color:rgba(124,58,237,.5);
+}
+.ai-speech.fb .speech-label{color:rgba(16,185,129,.5)}
+.speech-text{
+  font-size:.9rem;font-weight:500;color:#d0d0e8;line-height:1.7;
+}
+.speech-text.question{font-style:italic;font-weight:600;color:#e0e0ff}
+.speech-text.feedback{color:#c8e0d0;font-size:.85rem}
+
+/* ══════════════════════════════════════════
+   User Panel — Webcam
+   ══════════════════════════════════════════ */
+.user-panel{display:flex;flex-direction:column}
+.user-panel video{
+  width:100%;height:100%;object-fit:cover;display:none;
+  transform:scaleX(-1);position:relative;z-index:1;
+}
+.user-ph{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:380px;position:relative;z-index:1;
+  color:rgba(224,224,240,.3);font-size:.82rem;
+}
+.user-ph .phi{font-size:4rem;margin-bottom:12px;opacity:.5}
+
+/* Name tag */
+.name-tag{
+  position:absolute;bottom:14px;left:14px;z-index:10;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  padding:6px 16px;border-radius:10px;
+  font-size:.78rem;font-weight:700;color:#fff;
+  border:1px solid rgba(255,255,255,.08);
+}
+
+/* Live / REC badge */
+.badge{
+  position:absolute;top:14px;right:14px;z-index:10;
+  padding:4px 12px;border-radius:8px;
+  font-size:.65rem;font-weight:800;color:#fff;
+  display:flex;align-items:center;gap:5px;
+  letter-spacing:.04em;text-transform:uppercase;
+  transition:all .3s ease;
+  box-shadow:0 2px 10px rgba(0,0,0,.3);
+}
+.badge.live{background:linear-gradient(135deg,#10b981,#059669)}
+.badge.rec{background:linear-gradient(135deg,#ef4444,#dc2626);animation:badge-pulse 1.5s infinite}
+@keyframes badge-pulse{0%,100%{box-shadow:0 2px 10px rgba(239,68,68,.3)}50%{box-shadow:0 2px 20px rgba(239,68,68,.6)}}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+
+/* Proctoring */
+.proctor-pill{
+  position:absolute;top:14px;left:14px;right:104px;z-index:12;
+  min-height:26px;padding:4px 10px;border-radius:8px;
+  display:flex;align-items:center;gap:7px;
+  background:rgba(2,6,23,.62);backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.08);
+  font-size:.62rem;font-weight:800;letter-spacing:.05em;
+  text-transform:uppercase;color:rgba(224,224,240,.72);
+}
+.proctor-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 12px rgba(16,185,129,.7);flex-shrink:0}
+.proctor-pill.warn{border-color:rgba(245,158,11,.42);color:#fbbf24}
+.proctor-pill.warn .proctor-dot{background:#f59e0b;box-shadow:0 0 12px rgba(245,158,11,.8)}
+.proctor-pill.danger{border-color:rgba(239,68,68,.5);color:#fecaca}
+.proctor-pill.danger .proctor-dot{background:#ef4444;box-shadow:0 0 14px rgba(239,68,68,.9)}
+.proctor-frame{
+  position:absolute;inset:58px 22% 78px;z-index:7;pointer-events:none;
+  border:2px solid rgba(16,185,129,.34);border-radius:42% 42% 46% 46%;
+  box-shadow:0 0 0 999px rgba(2,6,23,.08),0 0 24px rgba(16,185,129,.08);
+  opacity:.72;transition:border-color .25s ease,box-shadow .25s ease,opacity .25s ease;
+}
+.proctor-frame.warn{border-color:rgba(245,158,11,.75);box-shadow:0 0 0 999px rgba(245,158,11,.08),0 0 26px rgba(245,158,11,.18)}
+.proctor-frame.danger{border-color:rgba(239,68,68,.88);box-shadow:0 0 0 999px rgba(239,68,68,.1),0 0 34px rgba(239,68,68,.28);animation:proctor-flash 1.2s ease-in-out infinite}
+@keyframes proctor-flash{0%,100%{opacity:.72}50%{opacity:1}}
+.proctor-alert{
+  position:absolute;left:14px;right:14px;top:52px;z-index:14;
+  display:flex;gap:10px;align-items:flex-start;
+  padding:11px 12px;border-radius:12px;
+  background:rgba(24,16,5,.92);border:1px solid rgba(245,158,11,.5);
+  box-shadow:0 14px 35px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(-8px);pointer-events:none;
+  transition:opacity .2s ease,transform .2s ease;
+}
+.proctor-alert.visible{opacity:1;transform:translateY(0)}
+.proctor-alert.danger{background:rgba(31,7,7,.94);border-color:rgba(239,68,68,.62)}
+.proctor-alert-icon{
+  width:24px;height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:#f59e0b;color:#111827;font-weight:900;flex-shrink:0;
+}
+.proctor-alert.danger .proctor-alert-icon{background:#ef4444;color:#fff}
+.proctor-alert-title{font-size:.72rem;font-weight:900;color:#fff;letter-spacing:.03em;text-transform:uppercase;margin-bottom:2px}
+.proctor-alert-text{font-size:.74rem;line-height:1.45;color:rgba(255,255,255,.78)}
+.panel.proctor-warn{border-color:rgba(245,158,11,.45);box-shadow:0 0 26px rgba(245,158,11,.11),0 12px 40px rgba(0,0,0,.5)}
+.panel.proctor-danger{border-color:rgba(239,68,68,.55);box-shadow:0 0 30px rgba(239,68,68,.16),0 12px 40px rgba(0,0,0,.5)}
+
+/* Recording border glow */
+.panel.recording{
+  border-color:rgba(239,68,68,.35);
+  box-shadow:0 0 30px rgba(239,68,68,.1),0 12px 40px rgba(0,0,0,.5);
+}
+
+/* ══════════════════════════════════════════
+   Audio Waveform Visualizer
+   ══════════════════════════════════════════ */
+.waveform{
+  position:absolute;bottom:50px;left:50%;transform:translateX(-50%);
+  z-index:10;display:flex;gap:2px;align-items:flex-end;height:32px;
+  opacity:0;transition:opacity .4s;padding:0 8px;
+}
+.waveform.visible{opacity:1}
+.wbar{
+  width:3px;border-radius:3px;
+  background:linear-gradient(to top,#ef4444,#f97316);
+  transition:height 60ms ease;min-height:3px;
+}
+
+/* ══════════════════════════════════════════
+   Top Status Bar
+   ══════════════════════════════════════════ */
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 4px 6px;
+}
+.top-left{display:flex;align-items:center;gap:8px}
+.top-round{
+  background:linear-gradient(135deg,rgba(124,58,237,.15),rgba(0,212,255,.1));
+  border:1px solid rgba(124,58,237,.2);
+  padding:4px 14px;border-radius:100px;
+  font-size:.7rem;font-weight:700;color:#a78bfa;
+  letter-spacing:.03em;
+}
+.top-cat{
+  font-size:.7rem;font-weight:600;color:rgba(224,224,240,.3);
+  letter-spacing:.03em;
+}
+.top-right{display:flex;align-items:center;gap:6px}
+.top-state{
+  font-size:.68rem;font-weight:700;
+  padding:4px 12px;border-radius:100px;
+  display:flex;align-items:center;gap:4px;
+  transition:all .3s ease;
+}
+.top-state.speaking{background:rgba(0,212,255,.1);color:#00d4ff;border:1px solid rgba(0,212,255,.15)}
+.top-state.listening{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.15)}
+.top-state.thinking{background:rgba(245,158,11,.1);color:#f59e0b;border:1px solid rgba(245,158,11,.15)}
+.top-state.feedback{background:rgba(16,185,129,.1);color:#10b981;border:1px solid rgba(16,185,129,.15)}
+.top-state.idle{background:rgba(255,255,255,.04);color:rgba(224,224,240,.3);border:1px solid rgba(255,255,255,.06)}
+.state-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.top-timer{
+  font-size:.7rem;font-weight:700;color:rgba(0,212,255,.5);
+  background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.1);
+  padding:4px 12px;border-radius:100px;
+  display:none;
+}
+.top-timer.visible{display:flex}
+
+/* ══════════════════════════════════════════
+   Mic Hint
+   ══════════════════════════════════════════ */
+.mic-hint{
+  text-align:center;padding:6px 0 2px;
+  font-size:.72rem;font-weight:500;
+  color:rgba(224,224,240,.25);
+  opacity:0;transition:opacity .4s;
+}
+.mic-hint.visible{opacity:1}
+
+/* ══════════════════════════════════════════
+   Responsive
+   ══════════════════════════════════════════ */
+@media(max-width:680px){
+  .call-grid{grid-template-columns:1fr;gap:10px}
+  .panel{min-height:220px}
+  .ai-ring-outer{width:80px;height:80px}
+  .ai-ring{width:80px;height:80px}
+  .ai-face{font-size:2rem}
+  .proctor-pill{right:88px;font-size:.56rem}
+  .proctor-frame{inset:52px 25% 72px}
+  .proctor-alert{top:48px}
+}
+</style>
+</head>
+<body>
+
+<div class="call-container">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="top-round" id="topRound">Q1 / 5</div>
+      <div class="top-cat" id="topCat">Behavioral</div>
+    </div>
+    <div class="top-right">
+      <div class="top-state idle" id="topState"><div class="state-dot"></div><span id="topStateText">Connecting</span></div>
+      <div class="top-timer" id="topTimer">8s</div>
+    </div>
+  </div>
+
+  <!-- Call Grid -->
+  <div class="call-grid">
+    <!-- AI Panel -->
+    <div class="panel ai-panel" id="aiPanel">
+      <div class="ai-content">
+        <div class="ai-ring-outer">
+          <div class="ai-ring-bg" id="aiGlow"></div>
+          <div class="ai-ring idle" id="aiRing">
+            <div class="ai-face">&#x1F9D1;&#x200D;&#x1F3EB;</div>
+          </div>
+        </div>
+        <div class="ai-label">
+          <div class="ai-name">AI Interviewer</div>
+          <div class="ai-status idle" id="aiStatus">
+            <div class="pulse"></div>
+            <span id="aiStatusText">Ready</span>
+          </div>
+        </div>
+      </div>
+      <div class="ai-speech" id="aiSpeech">
+        <div>
+          <div class="speech-label" id="speechLabel">Question</div>
+          <div class="speech-text question" id="speechText">Waiting for question…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Panel -->
+    <div class="panel user-panel" id="userPanel">
+      <video id="webcam" autoplay muted playsinline></video>
+      <div class="user-ph" id="userPh">
+        <div class="phi">&#x1F4F7;</div>
+        <div>Starting camera…</div>
+      </div>
+      <div class="name-tag" id="nameTag">You</div>
+      <div class="badge live" id="badge"><div class="badge-dot"></div><span id="badgeText">LIVE</span></div>
+      <div class="proctor-pill" id="proctorPill"><div class="proctor-dot"></div><span id="proctorPillText">Proctor active</span></div>
+      <div class="proctor-frame" id="proctorFrame"></div>
+      <div class="proctor-alert" id="proctorAlert">
+        <div class="proctor-alert-icon">!</div>
+        <div>
+          <div class="proctor-alert-title" id="proctorAlertTitle">Proctor warning</div>
+          <div class="proctor-alert-text" id="proctorAlertText">Keep your face clearly visible.</div>
+        </div>
+      </div>
+      <div class="waveform" id="waveform"></div>
+      <canvas id="proctorCanvas" width="160" height="120" hidden></canvas>
+    </div>
+  </div>
+
+  <!-- Mic Hint -->
+  <div class="mic-hint" id="micHint">&#x1F3A4; Speak naturally — your voice is being captured automatically</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   Streamlit Communication
+   ═══════════════════════════════════════ */
+function stReady(){window.parent.postMessage({isStreamlitMessage:true,type:"streamlit:componentReady",apiVersion:1},"*")}
+function stHeight(h){window.parent.postMessage({isStreamlitMessage:true,type:"streamlit:setFrameHeight",height:h},"*")}
+function stValue(v){window.parent.postMessage({isStreamlitMessage:true,type:"streamlit:setComponentValue",value:v},"*")}
+
+/* ═══════════════════════════════════════
+   State & Config
+   ═══════════════════════════════════════ */
+let state='idle';
+let webcamStream=null, audioCtx=null, analyser=null;
+let mediaRec=null, chunks=[], silenceStart=null, recordStart=null;
+let hasSpoken=false, animFrame=null, currentAudio=null;
+let lastMode=null, lastRound=0, feedbackCountdown=null;
+let proctorTimer=null, proctorBusy=false, faceDetector=null;
+let proctorCtx=null, previousFrame=null, proctorIssueSince={};
+let proctorEvents=[], lastProctorEventAt={}, lastProctorSpeechAt=0;
+let proctorEventSeq=0, currentRound=1, alertHideTimer=null;
+
+const SILENCE_THRESH=12;
+const SPEECH_THRESH=20;
+const SILENCE_MS=3000;
+const MIN_REC_MS=2000;
+const MAX_REC_MS=180000;
+const FEEDBACK_WAIT=10;
+const PROCTOR_SCAN_MS=850;
+const PROCTOR_WARN_MS=1500;
+const PROCTOR_EVENT_COOLDOWN_MS=9000;
+const PROCTOR_SPEECH_COOLDOWN_MS=7500;
+const PROCTOR_CANVAS_W=160;
+const PROCTOR_CANVAS_H=120;
+
+/* ═══════════════════════════════════════
+   DOM
+   ═══════════════════════════════════════ */
+const $=id=>document.getElementById(id);
+const aiRing=$('aiRing'), aiGlow=$('aiGlow'), aiStatus=$('aiStatus'), aiStatusText=$('aiStatusText');
+const aiSpeech=$('aiSpeech'), speechLabel=$('speechLabel'), speechText=$('speechText');
+const userPanel=$('userPanel'), webcamEl=$('webcam'), userPh=$('userPh');
+const nameTag=$('nameTag'), badge=$('badge'), badgeText=$('badgeText');
+const waveform=$('waveform'), micHint=$('micHint');
+const topRound=$('topRound'), topCat=$('topCat'), topState=$('topState');
+const topStateText=$('topStateText'), topTimer=$('topTimer');
+const proctorCanvasEl=$('proctorCanvas'), proctorPill=$('proctorPill');
+const proctorPillText=$('proctorPillText'), proctorFrame=$('proctorFrame');
+const proctorAlert=$('proctorAlert'), proctorAlertTitle=$('proctorAlertTitle');
+const proctorAlertText=$('proctorAlertText');
+
+// Build waveform bars
+for(let i=0;i<16;i++){const b=document.createElement('div');b.className='wbar';b.style.height='3px';waveform.appendChild(b)}
+const bars=[...waveform.children];
+
+/* ═══════════════════════════════════════
+   Webcam
+   ═══════════════════════════════════════ */
+async function initWebcam(){
+  try{
+    webcamStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+    webcamEl.srcObject=new MediaStream(webcamStream.getVideoTracks());
+    webcamEl.style.display='block';
+    userPh.style.display='none';
+    webcamStream.getVideoTracks().forEach(track=>{
+      track.onmute=()=>raiseImmediateProctorIssue({
+        key:'camera_muted',
+        severity:'danger',
+        title:'Camera interrupted',
+        message:'Your camera feed stopped. Turn the camera back on.'
+      });
+      track.onended=()=>raiseImmediateProctorIssue({
+        key:'camera_ended',
+        severity:'danger',
+        title:'Camera disconnected',
+        message:'Your camera feed ended during the interview.'
+      });
+    });
+    webcamEl.addEventListener('loadedmetadata',initProctoring,{once:true});
+    if(webcamEl.readyState>=2) initProctoring();
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    analyser=audioCtx.createAnalyser();
+    analyser.fftSize=1024;
+    analyser.smoothingTimeConstant=0.3;
+    const src=audioCtx.createMediaStreamSource(new MediaStream(webcamStream.getAudioTracks()));
+    src.connect(analyser);
+  }catch(e){
+    userPh.innerHTML='<div class="phi">&#x26A0;&#xFE0F;</div><div>Camera/mic unavailable.<br>Please allow access and reload.</div>';
+  }
+}
+
+/* ═══════════════════════════════════════
+   Audio Playback
+   ═══════════════════════════════════════ */
+function initProctoring(){
+  if(proctorTimer)return;
+  proctorCtx=proctorCanvasEl.getContext('2d',{willReadFrequently:true});
+  if('FaceDetector' in window){
+    try{faceDetector=new FaceDetector({fastMode:true,maxDetectedFaces:4})}
+    catch(e){faceDetector=null}
+  }
+  updateProctorUi(null);
+  proctorTimer=setInterval(runProctorScan,PROCTOR_SCAN_MS);
+  runProctorScan();
+}
+
+function resetRoundProctoring(rnd){
+  currentRound=rnd||currentRound;
+  proctorEvents=[];
+  proctorIssueSince={};
+  lastProctorEventAt={};
+  previousFrame=null;
+  updateProctorUi(null);
+}
+
+function analyzeVideoFrame(){
+  if(!proctorCtx||!webcamEl.videoWidth||!webcamEl.videoHeight)return {ready:false};
+  try{
+    proctorCtx.drawImage(webcamEl,0,0,PROCTOR_CANVAS_W,PROCTOR_CANVAS_H);
+    const pixels=proctorCtx.getImageData(0,0,PROCTOR_CANVAS_W,PROCTOR_CANVAS_H).data;
+    const gray=new Uint8Array(PROCTOR_CANVAS_W*PROCTOR_CANVAS_H);
+    let sum=0,sumSq=0,motion=0;
+    for(let i=0,p=0;i<pixels.length;i+=4,p++){
+      const luma=Math.round(0.2126*pixels[i]+0.7152*pixels[i+1]+0.0722*pixels[i+2]);
+      gray[p]=luma;
+      sum+=luma;
+      sumSq+=luma*luma;
+      if(previousFrame)motion+=Math.abs(luma-previousFrame[p]);
+    }
+    let edge=0,edgeSamples=0;
+    for(let y=1;y<PROCTOR_CANVAS_H;y+=2){
+      for(let x=1;x<PROCTOR_CANVAS_W;x+=2){
+        const idx=y*PROCTOR_CANVAS_W+x;
+        edge+=Math.abs(gray[idx]-gray[idx-1])+Math.abs(gray[idx]-gray[idx-PROCTOR_CANVAS_W]);
+        edgeSamples+=2;
+      }
+    }
+    const n=gray.length;
+    const brightness=sum/n;
+    const variance=Math.max(0,(sumSq/n)-(brightness*brightness));
+    const result={
+      ready:true,
+      brightness,
+      contrast:Math.sqrt(variance),
+      edge:edge/Math.max(1,edgeSamples),
+      motion:previousFrame?motion/n:0
+    };
+    previousFrame=gray;
+    return result;
+  }catch(e){
+    return {ready:false};
+  }
+}
+
+async function detectFaces(){
+  if(!faceDetector||webcamEl.readyState<2)return null;
+  try{return await faceDetector.detect(webcamEl)}
+  catch(e){faceDetector=null;return null}
+}
+
+async function runProctorScan(){
+  if(proctorBusy)return;
+  proctorBusy=true;
+  try{
+    if(!webcamStream||webcamEl.readyState<2){
+      processProctorIssue({
+        key:'camera_not_ready',
+        severity:'warn',
+        title:'Camera not ready',
+        message:'Waiting for a clear camera feed.'
+      });
+      return;
+    }
+
+    const issues=[];
+    const quality=analyzeVideoFrame();
+    const videoTrack=webcamStream.getVideoTracks()[0];
+
+    if(!videoTrack||videoTrack.readyState!=='live'||videoTrack.muted){
+      issues.push({
+        key:'camera_lost',
+        severity:'danger',
+        title:'Camera interrupted',
+        message:'Your camera must stay on during the interview.'
+      });
+    }
+
+    if(quality.ready){
+      if(quality.brightness<34){
+        issues.push({
+          key:'low_light',
+          severity:'warn',
+          title:'Face not clearly visible',
+          message:'Increase lighting so your face is clear.'
+        });
+      }else if(quality.brightness>232&&quality.contrast<20){
+        issues.push({
+          key:'overexposed',
+          severity:'warn',
+          title:'Face not clearly visible',
+          message:'Reduce glare or move away from bright light.'
+        });
+      }
+      if(quality.contrast<12||quality.edge<4.8){
+        issues.push({
+          key:'blurry_video',
+          severity:'warn',
+          title:'Face not clearly visible',
+          message:'Keep the camera steady and make sure your face is in focus.'
+        });
+      }
+      if(state==='listening'&&quality.motion>34){
+        issues.push({
+          key:'excessive_motion',
+          severity:'warn',
+          title:'Stay in frame',
+          message:'Too much movement makes proctoring unreliable.'
+        });
+      }
+    }
+
+    const faces=await detectFaces();
+    if(Array.isArray(faces)){
+      if(faces.length===0){
+        issues.push({
+          key:'no_face',
+          severity:'danger',
+          title:'Face not visible',
+          message:'Keep your full face clearly inside the camera frame.'
+        });
+      }else if(faces.length>1){
+        issues.push({
+          key:'multiple_faces',
+          severity:'danger',
+          title:'Possible cheating detected',
+          message:'More than one face is visible. Only the candidate should be on camera.'
+        });
+      }else{
+        const box=faces[0].boundingBox;
+        const vw=webcamEl.videoWidth||1;
+        const vh=webcamEl.videoHeight||1;
+        const cx=(box.x+box.width/2)/vw;
+        const cy=(box.y+box.height/2)/vh;
+        const area=(box.width*box.height)/(vw*vh);
+        if(area<0.045){
+          issues.push({
+            key:'face_too_small',
+            severity:'warn',
+            title:'Face not clearly visible',
+            message:'Move closer so your face is large enough to verify.'
+          });
+        }
+        if(cx<0.24||cx>0.76||cy<0.18||cy>0.82){
+          issues.push({
+            key:'face_off_center',
+            severity:'warn',
+            title:'Look at the screen',
+            message:'Center your face and keep your eyes toward the interview.'
+          });
+        }
+        if(box.x<8||box.y<8||box.x+box.width>vw-8||box.y+box.height>vh-8){
+          issues.push({
+            key:'face_clipped',
+            severity:'warn',
+            title:'Face not clearly visible',
+            message:'Your face is partly outside the camera frame.'
+          });
+        }
+      }
+    }
+
+    processProctorIssue(pickProctorIssue(issues));
+  }finally{
+    proctorBusy=false;
+  }
+}
+
+function pickProctorIssue(issues){
+  if(!issues.length)return null;
+  const rank={danger:2,warn:1};
+  return issues.sort((a,b)=>(rank[b.severity]||0)-(rank[a.severity]||0))[0];
+}
+
+function processProctorIssue(issue){
+  const now=Date.now();
+  if(!issue){
+    proctorIssueSince={};
+    updateProctorUi(null);
+    return;
+  }
+  proctorIssueSince={[issue.key]:proctorIssueSince[issue.key]||now};
+  const stable=issue.immediate||now-proctorIssueSince[issue.key]>=PROCTOR_WARN_MS;
+  if(!stable)return;
+  updateProctorUi(issue);
+  captureProctorEvent(issue);
+}
+
+function raiseImmediateProctorIssue(issue){
+  processProctorIssue(Object.assign({},issue,{immediate:true}));
+}
+
+function updateProctorUi(issue){
+  userPanel.classList.remove('proctor-warn','proctor-danger');
+  proctorPill.className='proctor-pill';
+  proctorFrame.className='proctor-frame';
+
+  if(!issue){
+    proctorPillText.textContent='Proctor active';
+    proctorAlert.classList.remove('visible','danger');
+    return;
+  }
+
+  const isDanger=issue.severity==='danger';
+  proctorPill.classList.add(isDanger?'danger':'warn');
+  proctorFrame.classList.add(isDanger?'danger':'warn');
+  userPanel.classList.add(isDanger?'proctor-danger':'proctor-warn');
+  proctorPillText.textContent=isDanger?'Proctor alert':'Visibility warning';
+  showProctorAlert(issue);
+}
+
+function showProctorAlert(issue){
+  if(alertHideTimer)clearTimeout(alertHideTimer);
+  proctorAlertTitle.textContent=issue.title;
+  proctorAlertText.textContent=issue.message;
+  proctorAlert.className='proctor-alert visible'+(issue.severity==='danger'?' danger':'');
+  alertHideTimer=setTimeout(()=>proctorAlert.classList.remove('visible'),issue.severity==='danger'?5200:3800);
+}
+
+function captureProctorEvent(issue){
+  const now=Date.now();
+  if(now-(lastProctorEventAt[issue.key]||0)<PROCTOR_EVENT_COOLDOWN_MS)return;
+  lastProctorEventAt[issue.key]=now;
+  proctorEventSeq++;
+  const elapsed=recordStart?Math.max(0,Math.round((now-recordStart)/1000)):0;
+  proctorEvents.push({
+    id:currentRound+'-'+now+'-'+proctorEventSeq,
+    round:currentRound,
+    key:issue.key,
+    severity:issue.severity,
+    title:issue.title,
+    message:issue.message,
+    elapsedSec:elapsed,
+    at:new Date(now).toISOString()
+  });
+  if(proctorEvents.length>40)proctorEvents.shift();
+  speakProctorIssue(issue);
+}
+
+function speakProctorIssue(issue){
+  if(!('speechSynthesis' in window))return;
+  const now=Date.now();
+  if(now-lastProctorSpeechAt<PROCTOR_SPEECH_COOLDOWN_MS)return;
+  lastProctorSpeechAt=now;
+  try{
+    const utterance=new SpeechSynthesisUtterance(issue.title+'. '+issue.message);
+    utterance.rate=1;
+    utterance.pitch=1;
+    utterance.volume=.95;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  }catch(e){}
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    raiseImmediateProctorIssue({
+      key:'tab_hidden',
+      severity:'danger',
+      title:'Possible cheating detected',
+      message:'Do not switch tabs or leave the interview screen.'
+    });
+  }
+});
+
+window.addEventListener('keydown',ev=>{
+  const key=(ev.key||'').toLowerCase();
+  if(state==='listening'&&(ev.ctrlKey||ev.metaKey)&&['c','v','x','f','l','t','n'].includes(key)){
+    raiseImmediateProctorIssue({
+      key:'restricted_shortcut',
+      severity:'danger',
+      title:'Possible cheating detected',
+      message:'Browser shortcuts and outside notes are not allowed during your answer.'
+    });
+  }
+});
+
+window.addEventListener('contextmenu',()=>{
+  if(state==='listening'){
+    raiseImmediateProctorIssue({
+      key:'context_menu',
+      severity:'warn',
+      title:'Proctor warning',
+      message:'Avoid right-click menus or outside tools during the answer.'
+    });
+  }
+});
+
+function playB64(b64,fmt,onEnd){
+  if(currentAudio){currentAudio.pause();currentAudio=null}
+  if(!b64){onEnd&&onEnd();return}
+  const a=new Audio('data:'+(fmt||'audio/mp3')+';base64,'+b64);
+  currentAudio=a;
+  a.onended=()=>{currentAudio=null;onEnd&&onEnd()};
+  a.onerror=()=>{currentAudio=null;onEnd&&onEnd()};
+  a.play().catch(()=>{currentAudio=null;onEnd&&onEnd()});
+}
+
+/* ═══════════════════════════════════════
+   Recording + VAD
+   ═══════════════════════════════════════ */
+function startRecording(){
+  if(!webcamStream||!analyser){setTimeout(startRecording,500);return}
+  state='listening'; updateUI();
+  chunks=[]; hasSpoken=false; silenceStart=null; recordStart=Date.now();
+
+  const as=new MediaStream(webcamStream.getAudioTracks());
+  let mime='audio/webm;codecs=opus';
+  if(!MediaRecorder.isTypeSupported(mime)){mime='audio/webm';if(!MediaRecorder.isTypeSupported(mime)){mime='audio/mp4';if(!MediaRecorder.isTypeSupported(mime))mime=''}}
+
+  mediaRec=new MediaRecorder(as,mime?{mimeType:mime}:{});
+  mediaRec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data)};
+  mediaRec.onstop=()=>{
+    if(chunks.length===0||!hasSpoken){startRecording();return}
+    const blob=new Blob(chunks,{type:mediaRec.mimeType||'audio/webm'});
+    const r=new FileReader();
+    r.onloadend=()=>{
+      state='sending'; updateUI();
+      stValue({
+        type:'audio_ready',
+        data:r.result.split(',')[1],
+        mime:blob.type||'audio/webm',
+        proctorEvents:proctorEvents.slice()
+      });
+    };
+    r.readAsDataURL(blob);
+  };
+  mediaRec.start(250);
+  setTimeout(()=>{if(mediaRec&&mediaRec.state==='recording')stopRec()},MAX_REC_MS);
+  monitorAudio();
+}
+
+function stopRec(){
+  if(animFrame){cancelAnimationFrame(animFrame);animFrame=null}
+  if(mediaRec&&mediaRec.state==='recording')mediaRec.stop();
+}
+
+function monitorAudio(){
+  if(state!=='listening')return;
+  const data=new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const avg=data.reduce((a,b)=>a+b,0)/data.length;
+  const elapsed=Date.now()-recordStart;
+
+  // Waveform visualization
+  for(let i=0;i<bars.length;i++){
+    const idx=Math.floor(i*data.length/bars.length);
+    const h=Math.max(3,Math.min(28,(data[idx]/255)*28));
+    bars[i].style.height=h+'px';
+  }
+
+  if(avg>SPEECH_THRESH) hasSpoken=true;
+
+  if(elapsed>MIN_REC_MS&&hasSpoken){
+    if(avg<SILENCE_THRESH){
+      if(!silenceStart) silenceStart=Date.now();
+      if(Date.now()-silenceStart>=SILENCE_MS){stopRec();return}
+    }else{silenceStart=null}
+  }
+  animFrame=requestAnimationFrame(monitorAudio);
+}
+
+/* ═══════════════════════════════════════
+   UI Update
+   ═══════════════════════════════════════ */
+function updateUI(){
+  // Ring
+  const ringCls={idle:'idle',playing_question:'speaking',listening:'listening',sending:'thinking',playing_feedback:'speaking',feedback_done:'idle'};
+  aiRing.className='ai-ring '+(ringCls[state]||'idle');
+  aiGlow.className='ai-ring-bg'+(state==='playing_question'||state==='playing_feedback'||state==='listening'?' active':'');
+
+  // Status
+  const statusTxt={idle:'Ready',playing_question:'Speaking',listening:'Listening to you',sending:'Analyzing',playing_feedback:'Giving feedback',feedback_done:'Done'};
+  const statusCls={idle:'idle',playing_question:'speaking',listening:'listening',sending:'thinking',playing_feedback:'speaking',feedback_done:'idle'};
+  aiStatusText.textContent=statusTxt[state]||'Ready';
+  aiStatus.className='ai-status '+(statusCls[state]||'idle');
+
+  // User panel
+  userPanel.classList.toggle('recording',state==='listening');
+  waveform.classList.toggle('visible',state==='listening');
+  micHint.classList.toggle('visible',state==='listening');
+
+  if(state==='listening'){
+    badge.className='badge rec'; badgeText.textContent='REC';
+  }else{
+    badge.className='badge live'; badgeText.textContent='LIVE';
+  }
+  if(state!=='listening') bars.forEach(b=>{b.style.height='3px'});
+
+  // Top state pill
+  const topCls={idle:'idle',playing_question:'speaking',listening:'listening',sending:'thinking',playing_feedback:'feedback',feedback_done:'idle'};
+  const topTxt={idle:'Connecting',playing_question:'AI Speaking',listening:'Your Turn',sending:'Processing',playing_feedback:'Feedback',feedback_done:'Complete'};
+  topState.className='top-state '+(topCls[state]||'idle');
+  topStateText.textContent=topTxt[state]||'';
+}
+
+/* ═══════════════════════════════════════
+   Render Handler
+   ═══════════════════════════════════════ */
+function onRender(data){
+  if(!data||!data.args)return;
+  const a=data.args;
+  const mode=a.mode||'question';
+  const rnd=a.roundNum||1;
+
+  nameTag.textContent=a.userName||'You';
+  topRound.textContent='Q'+rnd+' / '+(a.totalRounds||5);
+  topCat.textContent=a.category||'';
+
+  const isNewQ=(mode==='question'&&(rnd!==lastRound||lastMode!=='question'));
+  const isNewFb=(mode==='feedback'&&lastMode!=='feedback');
+  lastMode=mode; lastRound=rnd;
+
+  if(isNewQ){
+    resetRoundProctoring(rnd);
+    if(feedbackCountdown){clearInterval(feedbackCountdown);feedbackCountdown=null}
+    topTimer.classList.remove('visible');
+    topTimer.style.display='none';
+
+    speechLabel.textContent='Question';
+    speechText.textContent=a.question?'"'+a.question+'"':'Preparing…';
+    speechText.className='speech-text question';
+    aiSpeech.className='ai-speech';
+
+    if(a.questionAudioB64){
+      state='playing_question'; updateUI();
+      if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume();
+      playB64(a.questionAudioB64,'audio/mp3',()=>startRecording());
+    }else{startRecording()}
+  }
+
+  if(isNewFb){
+    speechLabel.textContent='Feedback';
+    speechText.textContent=a.feedback||'Good effort!';
+    speechText.className='speech-text feedback';
+    aiSpeech.className='ai-speech fb';
+
+    if(a.feedbackAudioB64){
+      state='playing_feedback'; updateUI();
+      playB64(a.feedbackAudioB64,'audio/mp3',()=>{
+        state='feedback_done'; updateUI();
+        startCountdown(a.roundNum,a.totalRounds);
+      });
+    }else{
+      state='feedback_done'; updateUI();
+      startCountdown(a.roundNum,a.totalRounds);
+    }
+  }
+}
+
+function startCountdown(rnd,total){
+  let sec=FEEDBACK_WAIT;
+  const label=(rnd||0)<(total||5)?'Next question':'Results';
+  topTimer.textContent=sec+'s';
+  topTimer.style.display='flex';
+  topTimer.classList.add('visible');
+  feedbackCountdown=setInterval(()=>{
+    sec--;
+    if(sec<=0){
+      clearInterval(feedbackCountdown); feedbackCountdown=null;
+      topTimer.style.display='none';
+      stValue({type:'feedback_done'});
+    }else{topTimer.textContent=sec+'s'}
+  },1000);
+}
+
+/* ═══════════════════════════════════════
+   Message Listener
+   ═══════════════════════════════════════ */
+window.addEventListener('message',function(ev){
+  if(!ev.data)return;
+  if(ev.data.type==='streamlit:render') onRender(ev.data);
+});
+
+/* ═══════════════════════════════════════
+   Init
+   ═══════════════════════════════════════ */
+stReady();
+stHeight(530);
+initWebcam();
+</script>
+</body>
+</html>
